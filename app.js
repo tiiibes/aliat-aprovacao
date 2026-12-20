@@ -11,7 +11,11 @@ const fmtFull=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-di
 const fmtSize=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const REACTS=[['joinha','👍','Joinha'],['amei','❤️','Amei'],['neutro','😐','Neutro'],['nao','🤨','NÃO!']];
 const IC=(p)=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const I_BACK=IC('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),I_CHECK=IC('<path d="M20 6 9 17l-5-5"/>'),I_X=IC('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),I_PREV=IC('<path d="m15 18-6-6 6-6"/>'),I_NEXT=IC('<path d="m9 18 6-6-6-6"/>'),I_GRIP=IC('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),I_FILES=IC('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'),I_PLUS=IC('<path d="M12 5v14"/><path d="M5 12h14"/>'),I_CHAT=IC('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+const I_BACK=IC('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),I_CHECK=IC('<path d="M20 6 9 17l-5-5"/>'),I_X=IC('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),I_PREV=IC('<path d="m15 18-6-6 6-6"/>'),I_NEXT=IC('<path d="m9 18 6-6-6-6"/>'),I_GRIP=IC('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),I_FILES=IC('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'),I_PLUS=IC('<path d="M12 5v14"/><path d="M5 12h14"/>'),I_DOWN=IC('<path d="m6 9 6 6 6-6"/>'),I_CHAT=IC('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+const ACR=new Set(['RH','DP','CBS','IBS','IR','TI','PDF','MKT','CNPJ','CPF','MEI','LTDA','EPP','ICMS','ISS','INSS','FGTS','DAS','ALIAT','A4','A3','PJ','PF','RJ','SP','LP','ESG','IA','CRC','DET','DBE','VR','VT','LGPD','KPI','TCU','EC','UMC']);
+const SMALL=new Set(['de','da','do','das','dos','e','em','na','no','nas','nos','para','pra','com','a','o','as','os','ao','à','por','sem','um','uma']);
+const nice=t=>{t=String(t||'');const letters=t.replace(/[^A-Za-zÀ-ÿ]/g,'');if(!letters||letters!==letters.toUpperCase()||letters.length<4)return t;
+  return t.toLowerCase().split(/(\s+|-|\/|\(|\))/).map((w,i)=>{if(!w.trim()||/^[-\/()]$/.test(w))return w;const up=w.toUpperCase();if(ACR.has(up.replace(/[^A-Z0-9À-Ý]/g,'')))return up==='ALIAT'?'Aliat':up;if(/^\d/.test(w))return w;if(i>0&&SMALL.has(w))return w;return w.charAt(0).toUpperCase()+w.slice(1);}).join('');};
 const KIND={image:'Imagem',video:'Vídeo',pdf:'PDF',file:'Arquivo',link:'Link'};
 const MAX_FILE=12*1048576, MAX_ITEMS=12, CHUNK=900000;
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -125,17 +129,18 @@ function renderList(){
   const all=[...arts.values()];
   const nOpen=all.filter(a=>stateOf(a)==='open').length,nDone=all.filter(isDone).length,nArch=all.filter(a=>stateOf(a)==='arch').length;
   if(!$('#grid')){
-    v.innerHTML='<div class="pagehead"><div><h1 id="ph">Artes</h1><p class="lede" id="lede"></p></div>'+(isAdmin?'<button class="btn gold-btn" data-act="new">'+I_PLUS+' Nova arte</button>':'<span></span>')+'</div>'+
+    v.innerHTML='<section class="hero"><div class="hero-bg" id="herobg" aria-hidden="true"></div><div class="hero-in"><div><h1 id="ph">Artes</h1><p class="lede" id="lede"></p><span class="scrollhint">Role para ver as artes '+I_DOWN+'</span></div>'+(isAdmin?'<button class="btn gold-btn" data-act="new">'+I_PLUS+' Nova arte</button>':'<span></span>')+'</div></section>'+
       '<div class="tabrow"><div class="tabs" role="tablist"><button class="tab" role="tab" data-tab="open"></button><button class="tab" role="tab" data-tab="done"></button><button class="tab" role="tab" data-tab="arch" id="tab-arch" hidden></button></div><input type="text" id="q" class="search" placeholder="Buscar pelo nome" value="'+esc(q)+'"></div><div class="cats" id="cats"></div><div class="bulk" id="bulk"></div><div id="grid"></div>';
     $('#q').addEventListener('input',e=>{q=e.target.value;renderList();});
   }
-  const nb=$('.pagehead .btn');if(nb)nb.hidden=!isAdmin;
+  const nb=$('.hero .btn');if(nb)nb.hidden=!isAdmin;
   renderPdfBackfill();
   const tabs=document.querySelectorAll('#view .tab');
   tabs[0].innerHTML='Em aprovação <span class="count">'+nOpen+'</span>';tabs[1].innerHTML='Aprovadas <span class="count">'+nDone+'</span>';tabs[2].hidden=!isAdmin;tabs[2].innerHTML='Arquivo <span class="count">'+nArch+'</span>';tabs[2].setAttribute('aria-selected',tab==='arch');
   tabs[0].setAttribute('aria-selected',tab==='open');tabs[1].setAttribute('aria-selected',tab==='done');
   $('#ph').textContent=tab==='open'?'Em aprovação':tab==='done'?'Aprovadas':'Arquivo';
-  const ld=$('#lede');if(ld)ld.textContent=tab==='open'?'Abra uma arte para reagir, comentar e aprovar.':tab==='done'?'Artes aprovadas, guardadas para consulta.':'Artes arquivadas ou recusadas. Só você vê esta aba.';
+  const ld=$('#lede');if(ld)ld.textContent=tab==='open'?(nOpen?(nOpen===1?'1 arte esperando':nOpen+' artes esperando')+' a sua avaliação. Abra uma para reagir, comentar e aprovar.':'Tudo em dia. Nenhuma arte esperando avaliação.'):tab==='done'?(nDone===1?'1 arte aprovada':nDone+' artes aprovadas')+', guardadas para consulta.':'Artes arquivadas ou recusadas. Só você vê esta aba.';
+  const hb=$('#herobg');if(hb){const pool=all.filter(a=>stateOf(a)===tab).sort((x,y)=>(y.at||0)-(x.at||0)).map(a=>{const l=latest(a);return l?thumbOf(l):null;}).filter(Boolean).slice(0,18);const key=pool.length+'|'+pool.map(s=>s.length).join(',');if(hb.dataset.k!==key){hb.dataset.k=key;const src=pool.length?pool:[];hb.innerHTML=src.length?Array.from({length:18},(_,i)=>'<span style="background-image:url(\''+src[i%src.length]+'\')"></span>').join(''):'';}}
   const term=q.trim().toLowerCase();
   const inTab=all.filter(a=>stateOf(a)===tab&&(!term||(a.title||'').toLowerCase().includes(term)));
   const cnt=k=>inTab.filter(a=>k==='all'?true:k==='none'?!catLabel(a.cat):a.cat===k).length;
@@ -159,7 +164,8 @@ function renderList(){
     const kinds=l?itemsOf(l)[0]:null;
     const chip=stateOf(a)==='arch'?'<span class="chip no">'+(a.archived===true?'Arquivada':'Recusada')+'</span>':isDone(a)?'<span class="chip ok">Aprovada em '+esc(fmtDay(doneAtOf(a)))+'</span>':'<span class="chip '+s+'">'+sl+'</span>';
     const rx=[['👍',t.joinha],['❤️',t.amei],['😐',t.neutro],['🤨',t.nao]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join('  ');
-    return '<button class="card" data-open="'+esc(a.id)+'"><div class="thumb">'+(th?'<img alt="" loading="lazy" src="'+esc(th)+'">':'<span class="ph">'+esc(kinds?KIND[kinds.kind]:'Sem arquivo')+'</span>')+(n>1?'<span class="badge">'+I_FILES+n+'</span>':'')+'</div><div class="meta">'+(catLabel(a.cat)?'<span class="tag">'+esc(catLabel(a.cat))+'</span>':'')+'<h3>'+esc(a.title||'Sem título')+'</h3><div class="row">'+chip+'</div><div class="foot"><span>'+(l?'Versão '+l.n:'')+'</span><span>'+(rx?'<span class="rx">'+rx+'</span>':'')+(t.aprovado?'<span class="v-ok">'+I_CHECK+t.aprovado+'</span>':'')+(t.recusado?'<span class="v-no">'+I_X+t.recusado+'</span>':'')+'</span></div></div></button>';
+    const kick=[catLabel(a.cat),l&&l.n>1?'Versão '+l.n:''].filter(Boolean).join(' · ');
+    return '<button class="card" data-open="'+esc(a.id)+'"><div class="thumb">'+(th?'<img alt="" loading="lazy" src="'+esc(th)+'">':'<span class="ph">'+esc(kinds?KIND[kinds.kind]:'Sem arquivo')+'</span>')+(n>1?'<span class="badge">'+I_FILES+n+'</span>':'')+'</div><div class="meta">'+(kick?'<span class="kicker">'+esc(kick)+'</span>':'')+'<h3>'+esc(nice(a.title)||'Sem título')+'</h3><div class="foot">'+chip+(rx?'<span class="rx">'+rx+'</span>':'')+(t.aprovado?'<span class="v-ok">'+I_CHECK+t.aprovado+'</span>':'')+(t.recusado?'<span class="v-no">'+I_X+t.recusado+'</span>':'')+'</div></div></button>';
   }).join('');
 }
 
@@ -212,7 +218,7 @@ function closeDetail(){if(cur){cur.unsubs.forEach(u=>u());cur=null;}refresh();}
 function buildDetail(){
   const a=arts.get(cur.artId);
   $('#view').innerHTML='<button class="back" data-act="back">'+I_BACK+' '+(stateOf(a)==='done'?'Aprovadas':stateOf(a)==='arch'?'Arquivo':'Em aprovação')+'</button>'+
-  '<div class="pagehead" style="padding-top:10px"><div><h1>'+esc(a.title||'Sem título')+'</h1><div class="dmeta" id="d-eyebrow">'+detailEyebrow(a)+'</div></div></div>'+
+  '<div class="pagehead" style="padding-top:10px"><div><h1>'+esc(nice(a.title)||'Sem título')+'</h1><div class="dmeta" id="d-eyebrow">'+detailEyebrow(a)+'</div></div></div>'+
   '<div class="detail" style="padding-top:22px"><div class="stage" id="stage"></div><div class="side">'+
   '<section id="s-feedback"></section>'+
   '<section><h2>Comentários</h2><div class="comments" id="s-comments"></div><div><label class="lbl" for="c-text">Seu comentário<textarea id="c-text" placeholder="O que ajustar, o que ficou bom…"></textarea></label><div class="row" style="margin-top:10px"><button class="btn gold-btn" data-act="comment">Comentar</button></div></div></section>'+
