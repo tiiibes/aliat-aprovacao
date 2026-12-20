@@ -3,15 +3,19 @@
 export function initPlano(ctx){
   const {db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin,me,arts,openArt,icons}=ctx;
   const LANES=[
-    ['estrategico','Estratégico','O que a Aliat resolve para quem vende e fabrica material de construção'],
-    ['pessoal','Pessoal','Danilo, Francine e a história por trás da Aliat'],
-    ['time','Time','As aliatas, a rotina e a cultura do escritório'],
-    ['alta','Em alta','Assuntos do momento, datas e notícias que o público está comentando']
+    ['reforma','Reforma tributária','CBS, IBS, split payment e o que muda na loja e na fábrica'],
+    ['fiscal','Fiscal','Imposto, nota fiscal e obrigações do varejo de material de construção (RJ e SP)'],
+    ['contabil','Contábil','DRE, balanço, balancete, caixa e separação das contas'],
+    ['dp','DP','Funcionários, folha, férias e benefícios'],
+    ['paralegal','Paralegal','Abrir, alterar e regularizar a empresa'],
+    ['inovacao','Inovação e integração','Tecnologia, sistemas integrados e novidades da Aliat'],
+    ['parcerias','Parcerias','Clientes, parceiros do setor e indicações'],
+    ['escritorio','Escritório e time','Rotina, bastidores, cultura e os sócios']
   ];
   const LANE=Object.fromEntries(LANES.map(l=>[l[0],l]));
-  const DEPTS=[['contabil','Contábil'],['fiscal','Fiscal'],['dp','DP'],['paralegal','Paralegal'],['socios','Danilo e Francine'],['geral','Equipe toda']];
+  const DEPTS=[['contabil','Contábil'],['fiscal','Fiscal'],['dp','DP'],['paralegal','Paralegal'],['escritorio','Escritório e time'],['socios','Danilo e Francine']];
+  const WITH=[['socios','Danilo e Francine'],['time','Time']];
   const DEPT=Object.fromEntries(DEPTS);
-  const TOPICS=['Políticas internas','Compliance','Cultura','Atualidades','Reforma tributária','Assunto do momento'];
   const FORMATS=['Reels','Carrossel','Stories','Post','Live','Vídeo longo'];
   const STATUS=[['ideia','Ideia'],['roteiro','Roteiro pronto'],['gravado','Gravado'],['aprovacao','Em aprovação'],['publicado','Publicado']];
   const GSTATUS=[['agendada','Agendada'],['gravado','Gravado'],['adiada','Adiada']];
@@ -50,16 +54,19 @@ export function initPlano(ctx){
   const lastWeek=d=>d.getDate()>dim(d.getFullYear(),d.getMonth())-7;
 
   const isG=p=>p.kind==='gravacao';
-  const pass=p=>filt==='all'||(filt==='grav'?isG(p):filt==='post'?!isG(p):(!isG(p)&&p.lane===filt));
+  const isS=p=>isG(p)&&(p.with==='socios'||(!p.with&&p.dept==='socios'));
+  const gcls=p=>isS(p)?'ev-gs':'ev-gt';
+  const gdot=p=>'<i class="ldot '+(isS(p)?'l-gs':'l-gt')+'"></i>';
+  const pass=p=>filt==='all'||(filt==='grav'?isG(p):filt==='gs'?isS(p):filt==='gt'?(isG(p)&&!isS(p)):filt==='post'?!isG(p):(isG(p)?p.dept===filt:p.lane===filt));
   const byDate=new Map();
   function index(){byDate.clear();for(const p of pautas.values()){if(!p.date)continue;if(!byDate.has(p.date))byDate.set(p.date,[]);byDate.get(p.date).push(p);}
     for(const l of byDate.values())l.sort((a,b)=>(isG(b)-isG(a))||(a.time||'').localeCompare(b.time||'')||(a.at||0)-(b.at||0));}
   const evs=s=>(byDate.get(s)||[]).filter(pass);
   const allOn=s=>byDate.get(s)||[];
   const laneDot=k=>'<i class="ldot l-'+esc(k)+'"></i>';
-  const label=p=>isG(p)?'Gravação'+(p.dept?' · '+(DEPT[p.dept]||''):''):esc((LANE[p.lane]||[0,'Post'])[1]);
+  const label=p=>isG(p)?(isS(p)?'Gravação com Danilo e Francine':'Gravação com o time'+(p.dept&&p.dept!=='socios'?' · '+(DEPT[p.dept]||''):'')):esc((LANE[p.lane]||[0,'Post'])[1]);
   const evTitle=p=>isG(p)?(p.title||'Gravação'):(p.title||'Sem título');
-  const chip=p=>'<button class="ev '+(isG(p)?'ev-g':'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'" title="'+esc(evTitle(p))+'">'+(isG(p)?'<i class="ldot l-grav"></i>':laneDot(p.lane))+'<span>'+(p.time?'<b>'+esc(p.time)+'</b> ':'')+esc(evTitle(p))+'</span></button>';
+  const chip=p=>'<button class="ev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'" title="'+esc(evTitle(p))+'">'+(isG(p)?gdot(p):laneDot(p.lane))+'<span>'+(p.time?'<b>'+esc(p.time)+'</b> ':'')+esc(evTitle(p))+'</span></button>';
 
   /* ---------- barra de ferramentas ---------- */
   function titleFor(){
@@ -71,7 +78,7 @@ export function initPlano(ctx){
   }
   function toolbar(){
     const seg=[['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['cap','Capítulos']].map(([k,l])=>'<button class="tab" data-cv="'+k+'" aria-selected="'+(mode===k)+'">'+l+'</button>').join('');
-    const chips=[['all','Tudo'],['grav','Gravações'],['post','Posts']].concat(LANES.map(l=>[l[0],l[1]])).map(([k,l])=>'<button class="fchip" data-cf="'+k+'" aria-pressed="'+(filt===k)+'">'+(k==='grav'?'<i class="ldot l-grav"></i>':LANE[k]?laneDot(k):'')+l+'</button>').join('');
+    const chips=[['all','Tudo'],['gs','Gravação com Danilo e Francine'],['gt','Gravação com o time'],['post','Só posts']].concat(LANES.map(l=>[l[0],l[1]])).map(([k,l])=>'<button class="fchip" data-cf="'+k+'" aria-pressed="'+(filt===k)+'">'+(k==='gs'?'<i class="ldot l-gs"></i>':k==='gt'?'<i class="ldot l-gt"></i>':LANE[k]?laneDot(k):'')+l+'</button>').join('');
     return '<div class="cal-top"><div class="cal-title"><h1>'+titleFor()+'</h1><div class="cal-nav"><button data-cn="-1" aria-label="Anterior">'+icons.prev+'</button><button class="today" data-cn="0">Hoje</button><button data-cn="1" aria-label="Próximo">'+icons.next+'</button></div></div>'+
       '<div class="cal-tools"><div class="tabs cal-seg" role="tablist">'+seg+'</div>'+(isAdmin()?'<div class="cal-add"><button class="btn small" data-pnew="post">'+icons.plus+' Post</button><button class="btn small btn-g" data-pnew="grav">'+icons.plus+' Gravação</button></div>':'')+'</div></div>'+
       (mode!=='cap'?'<div class="cats cal-chips">'+chips+'</div>':'');
@@ -80,10 +87,10 @@ export function initPlano(ctx){
   /* ---------- Ano ---------- */
   function mini(y,m,big){
     const first=new Date(y,m,1,12),start=addD(first,-first.getDay());const n=dim(y,m);
-    let g=0,p=0;for(let d=1;d<=n;d++){const l=evs(y+'-'+pad(m+1)+'-'+pad(d));if(l.some(isG))g++;p+=l.filter(x=>!isG(x)).length;}
+    let g=0,p=0;for(let d=1;d<=n;d++){const l=evs(y+'-'+pad(m+1)+'-'+pad(d));g+=l.filter(isG).length;p+=l.filter(x=>!isG(x)).length;}
     let cells='';for(let i=0;i<42;i++){const d=addD(start,i);const s=iso(d);const inM=d.getMonth()===m;if(!inM){cells+='<span class="md out"></span>';continue;}
-      const l=evs(s);const hasG=l.some(isG),hasP=l.some(x=>!isG(x));
-      cells+='<button class="md'+(s===todayS?' now':'')+(mode==='dia'&&s===iso(cur)?' sel':'')+(holiday(s)?' hol':'')+'" data-cd="'+s+'" aria-label="'+d.getDate()+' de '+MES[m]+(hasG?', gravação':'')+(hasP?', post':'')+'">'+d.getDate()+'<i class="mk">'+(hasG?'<b class="g"></b>':'')+(hasP?'<b class="p"></b>':'')+'</i></button>';}
+      const l=evs(s);const hasS=l.some(isS),hasG=l.some(x=>isG(x)&&!isS(x)),hasP=l.some(x=>!isG(x));
+      cells+='<button class="md'+(s===todayS?' now':'')+(mode==='dia'&&s===iso(cur)?' sel':'')+(holiday(s)?' hol':'')+'" data-cd="'+s+'" aria-label="'+d.getDate()+' de '+MES[m]+(hasG?', gravação':'')+(hasP?', post':'')+'">'+d.getDate()+'<i class="mk">'+(hasS?'<b class="gs"></b>':'')+(hasG?'<b class="g"></b>':'')+(hasP?'<b class="p"></b>':'')+'</i></button>';}
     return '<section class="mini'+(big?' big':'')+'"><button class="mini-h" data-cm="'+y+'-'+pad(m+1)+'"><strong>'+cap(MES[m])+'</strong><span>'+(g?'<em class="gtag">'+g+' '+(g>1?'gravações':'gravação')+'</em>':'')+(p?'<em>'+p+' '+(p>1?'posts':'post')+'</em>':'')+'</span></button><div class="mini-g">'+DIA.map(x=>'<span class="wd">'+x.charAt(0).toUpperCase()+'</span>').join('')+cells+'</div></section>';
   }
   const renderYear=()=>'<div class="year">'+Array.from({length:12},(_,m)=>mini(cur.getFullYear(),m)).join('')+'</div>';
@@ -92,20 +99,20 @@ export function initPlano(ctx){
   function renderMonth(){
     const y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1,12),start=addD(first,-first.getDay()),n=dim(y,m);
     const weeks=Math.ceil((first.getDay()+n)/7);
-    let gDays=0,posts=0;for(let d=1;d<=n;d++){const l=evs(y+'-'+pad(m+1)+'-'+pad(d));if(l.some(isG))gDays++;posts+=l.filter(x=>!isG(x)).length;}
+    let gS=0,gT=0,posts=0;for(let d=1;d<=n;d++){const l=evs(y+'-'+pad(m+1)+'-'+pad(d));gS+=l.filter(isS).length;gT+=l.filter(x=>isG(x)&&!isS(x)).length;posts+=l.filter(x=>!isG(x)).length;}
     const Q=quarters.get(y+'-T'+(Math.floor(m/3)+1))||{};const theme=Q.meses&&Q.meses[m+1];
     const undated=[...pautas.values()].filter(p=>!p.date&&p.year===y&&p.month===m+1&&pass(p));
     let rows='';
     for(let w=0;w<weeks;w++){
       let wg=0,cells='';
-      for(let i=0;i<7;i++){const d=addD(start,w*7+i),s=iso(d),inM=d.getMonth()===m;const l=inM?evs(s):[];if(inM&&l.some(isG))wg++;
-        const hol=inM&&holiday(s);const lw=inM&&lastWeek(d);
-        cells+='<div class="mc'+(inM?'':' out')+(s===todayS?' now':'')+(lw?' lw':'')+(hol?' hol':'')+(i===0||i===6?' we':'')+'" data-cd="'+(inM?s:'')+'" role="button" tabindex="'+(inM?0:-1)+'"><div class="mc-h"><span class="dn">'+d.getDate()+'</span>'+(hol?'<span class="hn">'+esc(hol)+'</span>':'')+'</div>'+
-          (inM?'<div class="mc-e">'+l.slice(0,3).map(chip).join('')+(l.length>3?'<span class="more">mais '+(l.length-3)+'</span>':'')+'</div><div class="mc-dots">'+(l.some(isG)?'<b class="g"></b>':'')+(l.some(x=>!isG(x))?'<b class="p"></b>':'')+'</div>':'')+'</div>';}
+      for(let i=0;i<7;i++){const d=addD(start,w*7+i),s=iso(d),inM=d.getMonth()===m;const l=inM?evs(s):[];if(inM)wg+=l.filter(isG).length;
+        const hol=inM&&holiday(s);
+        cells+='<div class="mc'+(inM?'':' out')+(s===todayS?' now':'')+(hol?' hol':'')+(i===0||i===6?' we':'')+'" data-cd="'+(inM?s:'')+'" role="button" tabindex="'+(inM?0:-1)+'"><div class="mc-h"><span class="dn">'+d.getDate()+'</span>'+(hol?'<span class="hn">'+esc(hol)+'</span>':'')+'</div>'+
+          (inM?'<div class="mc-e">'+l.slice(0,3).map(chip).join('')+(l.length>3?'<span class="more">mais '+(l.length-3)+'</span>':'')+'</div><div class="mc-dots">'+(l.some(isS)?'<b class="gs"></b>':'')+(l.some(x=>isG(x)&&!isS(x))?'<b class="g"></b>':'')+(l.some(x=>!isG(x))?'<b class="p"></b>':'')+'</div>':'')+'</div>';}
       const inMonthWeek=[0,1,2,3,4,5,6].some(i=>addD(start,w*7+i).getMonth()===m);
-      rows+='<div class="mw"><div class="wk'+(wg>=2?' ok':wg?' low':'')+'" title="'+wg+' '+(wg===1?'dia de gravação':'dias de gravação')+' nesta semana">'+(inMonthWeek?'<b>'+wg+'</b><span>grav.</span>':'')+'</div>'+cells+'</div>';
+      rows+='<div class="mw"><div class="wk'+(wg>=2?' ok':wg?' low':'')+'" title="'+wg+' '+(wg===1?'gravação':'gravações')+' nesta semana">'+(inMonthWeek?'<b>'+wg+'</b><span>grav.</span>':'')+'</div>'+cells+'</div>';
     }
-    return '<div class="msum"><span class="gbadge"><i class="ldot l-grav"></i>'+gDays+' '+(gDays===1?'dia de gravação':'dias de gravação')+'</span><span>'+posts+' '+(posts===1?'post':'posts')+'</span>'+(theme?'<span>Tema do mês: <b>'+esc(theme)+'</b></span>':'')+'<span class="lwtip"><i class="lwsw"></i>Última semana: agenda corrida do Danilo, evite gravar</span></div>'+
+    return '<div class="msum"><span class="gbadge gs"><i class="ldot l-gs"></i>'+gS+' com Danilo e Francine</span><span class="gbadge gt"><i class="ldot l-gt"></i>'+gT+' com o time</span><span>'+posts+' '+(posts===1?'post':'posts')+'</span>'+(theme?'<span>Tema do mês: <b>'+esc(theme)+'</b></span>':'')+'</div>'+
       '<div class="month-grid"><div class="mw head"><div class="wk"></div>'+DIA.map(x=>'<div class="wdh">'+x+'</div>').join('')+'</div>'+rows+'</div>'+
       (undated.length?'<div class="undated"><h3>Sem data em '+MES[m]+'</h3><div class="ulist">'+undated.map(chip).join('')+'</div></div>':'');
   }
@@ -114,8 +121,8 @@ export function initPlano(ctx){
   function renderWeek(){
     const s=addD(cur,-cur.getDay());let cols='';
     for(let i=0;i<7;i++){const d=addD(s,i),ds=iso(d),l=evs(ds),hol=holiday(ds);
-      cols+='<section class="wcol'+(ds===todayS?' now':'')+(lastWeek(d)?' lw':'')+'"><button class="wcol-h" data-cd="'+ds+'"><span>'+DIA[i]+'</span><strong>'+d.getDate()+'</strong></button>'+(hol?'<p class="hn">'+esc(hol)+'</p>':'')+
-        '<div class="wlist">'+(l.length?l.map(p=>'<button class="wev '+(isG(p)?'ev-g':'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'"><span class="pmeta">'+(isG(p)?'<i class="ldot l-grav"></i>':laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+'</span><strong>'+esc(evTitle(p))+'</strong>'+(!isG(p)&&p.format?'<span class="sub">'+esc(p.format)+'</span>':'')+'</button>').join(''):'<p class="pempty">Livre</p>')+'</div></section>';}
+      cols+='<section class="wcol'+(ds===todayS?' now':'')+'"><button class="wcol-h" data-cd="'+ds+'"><span>'+DIA[i]+'</span><strong>'+d.getDate()+'</strong></button>'+(hol?'<p class="hn">'+esc(hol)+'</p>':'')+
+        '<div class="wlist">'+(l.length?l.map(p=>'<button class="wev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'"><span class="pmeta">'+(isG(p)?gdot(p):laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+'</span><strong>'+esc(evTitle(p))+'</strong>'+(!isG(p)&&p.format?'<span class="sub">'+esc(p.format)+'</span>':'')+'</button>').join(''):'<p class="pempty">Livre</p>')+'</div></section>';}
     return '<div class="week">'+cols+'</div>';
   }
 
@@ -123,10 +130,9 @@ export function initPlano(ctx){
   function renderDay(){
     const ds=iso(cur),l=evs(ds),hol=holiday(ds),adm=isAdmin();
     const card=p=>{const art=p.artId?arts.get(p.artId):null;
-      return '<article class="dev '+(isG(p)?'ev-g':'ev-p l-bg-'+esc(p.lane||''))+'"><div class="dev-h"><span class="pmeta">'+(isG(p)?'<i class="ldot l-grav"></i>':laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+(!isG(p)&&p.format?' · '+esc(p.format):'')+(isG(p)&&p.topic?' · '+esc(p.topic):'')+'</span><span class="pst s-'+esc(p.status||'')+'">'+esc(ST[p.status]||'')+'</span></div><h3>'+esc(evTitle(p))+'</h3>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+
+      return '<article class="dev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'"><div class="dev-h"><span class="pmeta">'+(isG(p)?gdot(p):laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+(!isG(p)&&p.format?' · '+esc(p.format):'')+'</span><span class="pst s-'+esc(p.status||'')+'">'+esc(ST[p.status]||'')+'</span></div><h3>'+esc(evTitle(p))+'</h3>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+
         '<div class="row">'+(art?'<button class="btn small" data-part="'+esc(art.id)+'">Ver a arte</button>':'')+(adm?'<button class="btn small" data-pp="'+esc(p.id)+'">Editar</button>':'')+'</div></article>';};
-    const lw=lastWeek(cur);
-    return '<div class="day"><div class="day-main"><p class="day-k">'+cap(DIAL[cur.getDay()])+(hol?' · <b>'+esc(hol)+'</b>':'')+'</p>'+(lw?'<p class="day-warn"><i class="lwsw"></i>Última semana do mês: agenda corrida do Danilo. Se der, grave em outro dia.</p>':'')+
+    return '<div class="day"><div class="day-main"><p class="day-k">'+cap(DIAL[cur.getDay()])+(hol?' · <b>'+esc(hol)+'</b>':'')+'</p>'+
       (l.length?l.map(card).join(''):'<div class="empty day-empty"><strong>Dia livre</strong>Nada marcado para este dia'+(filt!=='all'?' com esse filtro':'')+'.</div>')+
       (adm?'<div class="row day-add"><button class="btn small" data-pnew="post" data-pd="'+ds+'">'+icons.plus+' Post neste dia</button><button class="btn small btn-g" data-pnew="grav" data-pd="'+ds+'">'+icons.plus+' Gravação neste dia</button></div>':'')+
       '</div><aside class="day-side">'+mini(cur.getFullYear(),cur.getMonth(),true)+'</aside></div>';
@@ -146,8 +152,8 @@ export function initPlano(ctx){
       '<section class="story"><div class="story-h"><div><span class="story-k">Capítulo '+qsel+' de '+year+' · '+QNAME[qsel-1]+'</span><h2>'+esc(Q.titulo||'Este capítulo ainda não tem uma história')+'</h2></div>'+(isAdmin()?'<button class="btn small" data-pedit="1">'+(Q.titulo?'Editar capítulo':'Escrever capítulo')+'</button>':'')+'</div>'+
       (Q.historia?'<p class="story-t">'+esc(Q.historia)+'</p>':(isAdmin()?'<p class="story-t muted">Escreva a linha de raciocínio do trimestre: o que queremos que as pessoas sintam e entendam até o fim dele.</p>':''))+
       (Q.metas?'<p class="story-g"><b>Metas</b> '+esc(Q.metas)+'</p>':'')+
-      '<p class="story-p">'+pr.n+' posts · '+pr.gr+' já gravados · '+pr.pub+' publicados · '+gq+' '+(gq===1?'dia de gravação':'dias de gravação')+' marcados</p>'+
-      '<div class="lanes">'+LANES.map(([k,l,d])=>'<div class="lane">'+laneDot(k)+'<div><b>'+l+'</b><span>'+esc(d)+'</span></div></div>').join('')+'<div class="lane">'+'<i class="ldot l-grav"></i><div><b>Gravação</b><span>Dias reservados para gravar. Séries dos departamentos: Contábil, Fiscal, DP e Paralegal.</span></div></div></div>'+
+      '<p class="story-p">'+pr.n+' posts · '+pr.gr+' já gravados · '+pr.pub+' publicados · '+gq+' '+(gq===1?'gravação marcada':'gravações marcadas')+'</p>'+
+      '<div class="lanes">'+LANES.map(([k,l,d])=>'<div class="lane">'+laneDot(k)+'<div><b>'+l+'</b><span>'+esc(d)+'</span></div></div>').join('')+'<div class="lane"><i class="ldot l-gs"></i><div><b>Gravação com Danilo e Francine</b><span>Verde escuro. Só nas três primeiras semanas do mês.</span></div></div><div class="lane"><i class="ldot l-gt"></i><div><b>Gravação com o time</b><span>Verde claro. Séries do Contábil, Fiscal, DP e Paralegal explicando o que cada um faz.</span></div></div></div>'+
       '<div class="row" style="margin-top:20px">'+[0,1,2].map(i=>{const m=(qsel-1)*3+i;return '<button class="btn small" data-cm="'+year+'-'+pad(m+1)+'">Abrir '+MES[m]+'</button>';}).join('')+'</div></section>';
   }
 
@@ -163,11 +169,11 @@ export function initPlano(ctx){
   /* ---------- janela do evento ---------- */
   function openPauta(id,kind,dateS){
     const base=dateS?parse(dateS):cur;
-    const p=id?pautas.get(id):{kind:kind==='grav'?'gravacao':'post',year:base.getFullYear(),month:base.getMonth()+1,date:dateS||'',lane:LANE[filt]?filt:'estrategico',format:'Reels',status:kind==='grav'?'agendada':'ideia',dept:'fiscal',topic:'Reforma tributária',time:'09:00'};if(!p)return;
+    const p=id?pautas.get(id):{kind:kind==='grav'?'gravacao':'post',year:base.getFullYear(),month:base.getMonth()+1,date:dateS||'',lane:LANE[filt]?filt:'reforma',format:'Reels',status:kind==='grav'?'agendada':'ideia',dept:'contabil',with:'time',time:'09:00'};if(!p)return;
     const g=isG(p),adm=isAdmin();
     const art=p.artId?arts.get(p.artId):null;
     if(!adm){
-      $('#modal-root').innerHTML='<div class="overlay"><div class="modal pmodal" role="dialog" aria-modal="true" aria-labelledby="pm-t"><span class="pmeta">'+(g?'<i class="ldot l-grav"></i>':laneDot(p.lane))+label(p)+(!g&&p.format?' · '+esc(p.format):'')+(g&&p.topic?' · '+esc(p.topic):'')+'</span><h2 id="pm-t">'+esc(evTitle(p))+'</h2>'+
+      $('#modal-root').innerHTML='<div class="overlay"><div class="modal pmodal" role="dialog" aria-modal="true" aria-labelledby="pm-t"><span class="pmeta">'+(g?gdot(p):laneDot(p.lane))+label(p)+(!g&&p.format?' · '+esc(p.format):'')+'</span><h2 id="pm-t">'+esc(evTitle(p))+'</h2>'+
         '<dl class="pdl"><div><dt>Quando</dt><dd>'+(p.date?cap(DIAL[parse(p.date).getDay()])+', '+parse(p.date).getDate()+' de '+MES[parse(p.date).getMonth()]+(p.time?' · '+esc(p.time):''):cap(MES[p.month-1])+' de '+p.year)+'</dd></div><div><dt>Andamento</dt><dd><span class="pst s-'+esc(p.status||'')+'">'+esc(ST[p.status]||'')+'</span></dd></div></dl>'+
         (p.desc?'<p class="pdesc">'+esc(p.desc)+'</p>':'')+(art?'<button class="btn small" data-part="'+esc(art.id)+'">Ver a arte no site</button>':'')+
         '<div class="row" style="justify-content:flex-end"><button class="btn" data-act="m-cancel">Fechar</button></div></div></div>';
@@ -176,13 +182,13 @@ export function initPlano(ctx){
     const opt=(arr,sel)=>arr.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(l)+'</option>').join('');
     const artList=[...arts.values()].sort((a,b)=>(b.at||0)-(a.at||0));
     $('#modal-root').innerHTML='<div class="overlay"><form class="modal pmodal" id="pform" novalidate><h2>'+(id?'Editar':'Novo')+'</h2>'+
-      '<div class="tabs kindsw" role="radiogroup"><label><input type="radio" name="pf-kind" value="post"'+(!g?' checked':'')+'><span>Post</span></label><label><input type="radio" name="pf-kind" value="gravacao"'+(g?' checked':'')+'><span><i class="ldot l-grav"></i>Gravação</span></label></div>'+
-      '<label class="lbl">Título<input type="text" id="pf-title" maxlength="140" value="'+esc(p.title||'')+'" placeholder="'+(g?'Ex.: Série Fiscal: reforma tributária na prática':'Ex.: Danilo conta como a Aliat começou')+'"></label>'+
-      '<div class="only-post"><div class="lbl"><span>Tipo de conteúdo</span><div class="catpick">'+LANES.map(([k,l])=>'<label class="cpick"><input type="radio" name="pf-lane" value="'+k+'"'+((p.lane||'estrategico')===k?' checked':'')+'><span>'+laneDot(k)+l+'</span></label>').join('')+'</div></div></div>'+
+      '<div class="tabs kindsw" role="radiogroup"><label><input type="radio" name="pf-kind" value="post"'+(!g?' checked':'')+'><span>Post</span></label><label><input type="radio" name="pf-kind" value="gravacao"'+(g?' checked':'')+'><span><i class="ldot l-gs"></i>Gravação</span></label></div>'+
+      '<label class="lbl">Título<input type="text" id="pf-title" maxlength="140" value="'+esc(p.title||'')+'" placeholder="'+(g?'Ex.: Série Contábil: como ler uma DRE':'Ex.: Reforma tributária no balcão da loja')+'"></label>'+
+      '<div class="only-post"><div class="lbl"><span>Tema</span><div class="catpick">'+LANES.map(([k,l])=>'<label class="cpick"><input type="radio" name="pf-lane" value="'+k+'"'+((LANE[p.lane]?p.lane:'reforma')===k?' checked':'')+'><span>'+laneDot(k)+l+'</span></label>').join('')+'</div></div></div>'+
       '<div class="pgrid">'+
         '<label class="lbl only-post">Formato<select id="pf-format">'+opt(FORMATS.map(f=>[f,f]),p.format||'Reels')+'</select></label>'+
-        '<label class="lbl only-grav">Série / departamento<select id="pf-dept">'+opt(DEPTS,p.dept||'fiscal')+'</select></label>'+
-        '<label class="lbl only-grav">Assunto<select id="pf-topic">'+opt(TOPICS.map(t=>[t,t]),p.topic||'Reforma tributária')+'</select></label>'+
+        '<label class="lbl only-grav">Com quem<select id="pf-with">'+opt(WITH,isS(p)?'socios':'time')+'</select></label>'+
+        '<label class="lbl only-grav only-team">Série do time<select id="pf-dept">'+opt(DEPTS.filter(d=>d[0]!=='socios'),p.dept&&p.dept!=='socios'?p.dept:'contabil')+'</select></label>'+
         '<label class="lbl">Andamento<select id="pf-status" data-post="'+esc(g?'ideia':(p.status||'ideia'))+'" data-grav="'+esc(g?(p.status||'agendada'):'agendada')+'"></select></label>'+
         '<label class="lbl">Data<input type="date" id="pf-date" value="'+esc(p.date||'')+'"></label>'+
         '<label class="lbl">Horário (opcional)<input type="text" id="pf-time" inputmode="numeric" maxlength="5" placeholder="09:00" value="'+esc(p.time||'')+'"></label>'+
@@ -194,7 +200,8 @@ export function initPlano(ctx){
     const f=$('#pform');
     const sync=()=>{const gg=f.querySelector('input[name="pf-kind"]:checked').value==='gravacao';f.classList.toggle('is-grav',gg);
       const sel=$('#pf-status');const want=gg?sel.dataset.grav:sel.dataset.post;sel.innerHTML=opt(gg?GSTATUS:STATUS,want);
-      const dv=$('#pf-date').value;const w=$('#pf-warn');if(gg&&dv){const d=parse(dv);const msg=lastWeek(d)?'Essa data cai na última semana do mês, quando a agenda do Danilo é corrida.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
+      const soc=gg&&$('#pf-with').value==='socios';f.classList.toggle('is-soc',soc);
+      const dv=$('#pf-date').value;const w=$('#pf-warn');if(dv){const d=parse(dv);const msg=soc&&lastWeek(d)?'Na última semana do mês não dá para gravar com o Danilo e a Francine. Escolha outro dia ou grave com o time.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
     f.addEventListener('change',e=>{if(e.target.id==='pf-status'){const gg=f.classList.contains('is-grav');e.target.dataset[gg?'grav':'post']=e.target.value;}sync();});
     sync();$('#pf-title').focus();
     f.addEventListener('submit',async e=>{e.preventDefault();
@@ -204,8 +211,9 @@ export function initPlano(ctx){
       const time=$('#pf-time').value.trim();if(time&&!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)){$('#pf-err').textContent='Use o horário no formato 09:00.';return;}
       const d=date?parse(date):null;
       const data={kind:gg?'gravacao':'post',title,status:$('#pf-status').value,date:date||'',time:time?time.padStart(5,'0'):'',year:d?d.getFullYear():p.year,month:d?d.getMonth()+1:p.month,desc:$('#pf-desc').value.trim(),by:me(),at:id?(p.at||Date.now()):Date.now(),upd:Date.now()};
-      if(gg){data.dept=$('#pf-dept').value;data.topic=$('#pf-topic').value;data.lane='';data.format='';data.artId='';}
-      else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'estrategico';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.topic='';}
+      if(gg){data.with=$('#pf-with').value;data.dept=data.with==='socios'?'socios':$('#pf-dept').value;data.lane='';data.format='';data.artId='';}
+      else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'reforma';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.with='';}
+      if(gg&&data.with==='socios'&&d&&lastWeek(d)){$('#pf-err').textContent='Na última semana do mês não dá para gravar com o Danilo e a Francine.';return;}
       try{await setDoc(id?doc(db,'pautas',id):doc(collection(db,'pautas')),data);$('#modal-root').innerHTML='';toast(id?'Atualizado.':(gg?'Gravação marcada.':'Post criado.'));}catch(er){console.error(er);$('#pf-err').textContent='Não foi possível salvar. Tente de novo.';}
     });
   }
