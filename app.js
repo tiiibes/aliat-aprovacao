@@ -12,7 +12,7 @@ const fmtFull=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-di
 const fmtSize=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const REACTS=[['joinha','👍','Joinha'],['amei','❤️','Amei'],['neutro','😐','Neutro'],['nao','🤨','NÃO!']];
 const IC=(p)=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const I_BACK=IC('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),I_CHECK=IC('<path d="M20 6 9 17l-5-5"/>'),I_X=IC('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),I_PREV=IC('<path d="m15 18-6-6 6-6"/>'),I_NEXT=IC('<path d="m9 18 6-6-6-6"/>'),I_GRIP=IC('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),I_FILES=IC('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'),I_PLUS=IC('<path d="M12 5v14"/><path d="M5 12h14"/>'),I_DOWN=IC('<path d="m6 9 6 6 6-6"/>'),I_CHAT=IC('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
+const I_BACK=IC('<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>'),I_CHECK=IC('<path d="M20 6 9 17l-5-5"/>'),I_X=IC('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),I_PREV=IC('<path d="m15 18-6-6 6-6"/>'),I_NEXT=IC('<path d="m9 18 6-6-6-6"/>'),I_GRIP=IC('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'),I_FILES=IC('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>'),I_PLUS=IC('<path d="M12 5v14"/><path d="M5 12h14"/>'),I_DOWN=IC('<path d="m6 9 6 6 6-6"/>'),I_CAL=IC('<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>'),I_CHAT=IC('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>');
 const ACR=new Set(['RH','DP','CBS','IBS','IR','TI','PDF','MKT','CNPJ','CPF','MEI','LTDA','EPP','ICMS','ISS','INSS','FGTS','DAS','ALIAT','A4','A3','PJ','PF','RJ','SP','LP','ESG','IA','CRC','DET','DBE','VR','VT','LGPD','KPI','TCU','EC','UMC']);
 const SMALL=new Set(['de','da','do','das','dos','e','em','na','no','nas','nos','para','pra','com','a','o','as','os','ao','à','por','sem','um','uma']);
 const nice=t=>{t=String(t||'');const letters=t.replace(/[^A-Za-zÀ-ÿ]/g,'');if(!letters||letters!==letters.toUpperCase()||letters.length<4)return t;
@@ -732,7 +732,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='c-text')addComment();
 });
 
-const plano=initPlano({db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin:()=>isAdmin,me:()=>myName||'Alguém',arts,openArt:id=>{goSec('arts');openArt(id);},icons:{plus:I_PLUS,prev:I_PREV,next:I_NEXT}});
+const plano=initPlano({db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin:()=>isAdmin,me:()=>myName||'Alguém',arts,openArt:id=>{goSec('arts');openArt(id);},icons:{plus:I_PLUS,prev:I_PREV,next:I_NEXT,cal:I_CAL}});
 function renderPlan(){plano.render($('#view'),()=>{if(sec==='plan')plano.render($('#view'));});}
 if(location.hash==='#calendario')sec='plan';else if(location.hash==='#solicitacoes')sec='req';
 renderWho();renderNav();refresh();subscribeList();subscribeReqs();
