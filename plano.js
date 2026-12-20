@@ -16,7 +16,7 @@ export function initPlano(ctx){
   const DEPTS=[['contabil','Contábil'],['fiscal','Fiscal'],['dp','DP'],['paralegal','Paralegal'],['escritorio','Escritório e time'],['socios','Danilo e Francine']];
   const WHO=[['danilo','Danilo','gd'],['francine','Francine','gf'],['socios','Danilo e Francine','gb'],['time','Time','gt']];
   const WHOL=Object.fromEntries(WHO.map(w=>[w[0],w[1]])),WHOC=Object.fromEntries(WHO.map(w=>[w[0],w[2]]));
-  const ESTV=[['fala','Fala para a câmera'],['entrevista','Entrevista (pergunta e resposta)'],['conversa','Conversa entre dois'],['mito','Mito ou verdade'],['lista','Lista rápida (3 dicas)'],['bastidor','Bastidor (vlog)'],['pov','POV / encenação'],['quadro','Explicação com texto na tela'],['trend','Trend com áudio do momento'],['pergunta','Respondendo pergunta de seguidor']];
+  const ESTV=[['verdade','Verdade incômoda'],['fala','Fala para a câmera'],['entrevista','Entrevista (pergunta e resposta)'],['conversa','Conversa entre dois'],['mito','Mito ou verdade'],['lista','Lista rápida (3 dicas)'],['bastidor','Bastidor (vlog)'],['pov','POV / encenação'],['quadro','Explicação com a conta na tela'],['trend','Trend com áudio do momento'],['pergunta','Pergunta de dono (caixinha)']];
   const ESTC=[['passo','Passo a passo'],['checklist','Checklist para salvar'],['comparativo','Isso ou aquilo'],['erros','Erros comuns'],['perguntas','Perguntas e respostas'],['antesdepois','Antes e depois']];
   const ESTL=Object.fromEntries(ESTV.concat(ESTC));
   const DEPT=Object.fromEntries(DEPTS);
