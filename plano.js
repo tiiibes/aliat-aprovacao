@@ -29,6 +29,9 @@ export function initPlano(ctx){
   const QNAME=['jan – mar','abr – jun','jul – set','out – dez'];
   const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
   const quarters=new Map(),pautas=new Map();
+  // Só o que está liberado aparece no site. Para liberar o próximo trimestre, mude LIB_Q para 2.
+  const LIB_Y=2027,LIB_Q=1;
+  const liberada=x=>{const y=+x.year||+(x.date||'').slice(0,4),m=+x.month||+(x.date||'').slice(5,7);if(!y)return true;return y<LIB_Y||(y==LIB_Y&&Math.ceil(m/3)<=LIB_Q);};
   const ready={q:false,p:false};
   const pad=n=>String(n).padStart(2,'0');
   const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -39,8 +42,8 @@ export function initPlano(ctx){
   let mode='mes',cur=new Date(soon.getFullYear(),soon.getMonth(),1,12),filt='all',onChange=()=>{};
   let year=cur.getFullYear(),qsel=Math.floor(cur.getMonth()/3)+1,lane='all';
 
-  onSnapshot(collection(db,'plano'),s=>{quarters.clear();s.docs.forEach(d=>quarters.set(d.id,{id:d.id,...d.data()}));ready.q=true;onChange();},e=>console.error(e));
-  onSnapshot(collection(db,'pautas'),s=>{pautas.clear();s.docs.forEach(d=>pautas.set(d.id,{id:d.id,...d.data()}));ready.p=true;onChange();},e=>console.error(e));
+  onSnapshot(collection(db,'plano'),s=>{quarters.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(!(x.year>LIB_Y||(x.year==LIB_Y&&x.q>LIB_Q)))quarters.set(d.id,x);});ready.q=true;onChange();},e=>console.error(e));
+  onSnapshot(collection(db,'pautas'),s=>{pautas.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(liberada(x))pautas.set(d.id,x);});ready.p=true;onChange();},e=>console.error(e));
 
   /* feriados nacionais (e Carnaval) */
   const hcache={};
