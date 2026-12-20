@@ -1,5 +1,6 @@
 const firebaseConfig=window.firebaseConfig,adminPinHash=window.adminPinHash;
 const sha256=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+import {initPlano} from './plano.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {initializeFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,getDoc,getDocs,query,orderBy} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -293,6 +294,7 @@ function refreshSide(){
 function refresh(){
   renderNav();
   if(sec==='req')return renderReq();
+  if(sec==='plan')return renderPlan();
   if(cur){const ca=arts.get(cur.artId);if(ca&&!isAdmin&&stateOf(ca)==='arch'){closeDetail();return;}if(!$('#stage')){buildDetail();return;}refreshStage();refreshSide();}else renderList();
 }
 
@@ -539,7 +541,7 @@ function renderNav(){
   const nOpen=[...arts.values()].filter(a=>stateOf(a)==='open').length;
   const mine=[...reqs.values()].filter(r=>isAdmin||r.uid===uid);
   const nNew=isAdmin?mine.filter(r=>(r.status||'nova')==='nova').length:mine.filter(r=>(r.status||'nova')!=='feita').length;
-  $('#secnav').innerHTML='<button class="tab" role="tab" data-sec="arts" aria-selected="'+(sec==='arts')+'">Artes <span class="count">'+nOpen+'</span></button><button class="tab" role="tab" data-sec="req" aria-selected="'+(sec==='req')+'">Solicitações'+(nNew?' <span class="count">'+nNew+'</span>':'')+'</button>';
+  $('#secnav').innerHTML='<button class="tab" role="tab" data-sec="arts" aria-selected="'+(sec==='arts')+'">Artes <span class="count">'+nOpen+'</span></button><button class="tab" role="tab" data-sec="req" aria-selected="'+(sec==='req')+'">Solicitações'+(nNew?' <span class="count">'+nNew+'</span>':'')+'</button><button class="tab" role="tab" data-sec="plan" aria-selected="'+(sec==='plan')+'">Calendário</button>';
 }
 function goSec(s){if(sec===s)return;if(cur){cur.unsubs.forEach(u=>u());cur=null;}sec=s;$('#view').innerHTML='';refresh();window.scrollTo(0,0);}
 
@@ -730,4 +732,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='c-text')addComment();
 });
 
+const plano=initPlano({db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin:()=>isAdmin,me:()=>myName||'Alguém',arts,openArt:id=>{goSec('arts');openArt(id);},icons:{plus:I_PLUS,prev:I_PREV,next:I_NEXT}});
+function renderPlan(){plano.render($('#view'),()=>{if(sec==='plan')plano.render($('#view'));});}
 renderWho();renderNav();renderList();subscribeList();subscribeReqs();
