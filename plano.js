@@ -3,8 +3,7 @@
 export function initPlano(ctx){
   const {db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin,me,arts,openArt,icons}=ctx;
   const LANES=[
-    ['reforma','Reforma tributária','CBS, IBS, split payment e o que muda na loja e na fábrica'],
-    ['fiscal','Fiscal','Imposto, nota fiscal e obrigações do varejo de material de construção (RJ e SP)'],
+    ['fiscal','Fiscal e reforma tributária','Imposto, nota fiscal, ST e a reforma (CBS, IBS, split payment) na loja e na fábrica'],
     ['contabil','Contábil','DRE, balanço, balancete, caixa e separação das contas'],
     ['dp','DP','Funcionários, folha, férias e benefícios'],
     ['paralegal','Paralegal','Abrir, alterar e regularizar a empresa'],
@@ -231,7 +230,7 @@ export function initPlano(ctx){
   /* ---------- janela do evento ---------- */
   function openPauta(id,kind,dateS){
     const base=dateS?parse(dateS):cur;
-    const p=id?pautas.get(id):{kind:kind==='grav'?'gravacao':'post',year:base.getFullYear(),month:base.getMonth()+1,date:dateS||'',lane:LANE[filt]?filt:'reforma',format:'Reels',status:kind==='grav'?'agendada':'ideia',dept:'contabil',with:WHOL[filt]?filt:'time',time:'09:00'};if(!p)return;
+    const p=id?pautas.get(id):{kind:kind==='grav'?'gravacao':'post',year:base.getFullYear(),month:base.getMonth()+1,date:dateS||'',lane:LANE[filt]?filt:'fiscal',format:'Reels',status:kind==='grav'?'agendada':'ideia',dept:'contabil',with:WHOL[filt]?filt:'time',time:'09:00'};if(!p)return;
     const g=isG(p),adm=isAdmin();
     const art=p.artId?arts.get(p.artId):null;
     if(!adm){
@@ -246,7 +245,7 @@ export function initPlano(ctx){
     $('#modal-root').innerHTML='<div class="overlay"><form class="modal pmodal" id="pform" novalidate><h2>'+(id?'Editar':'Novo')+'</h2>'+
       '<div class="tabs kindsw" role="radiogroup"><label><input type="radio" name="pf-kind" value="post"'+(!g?' checked':'')+'><span>Post</span></label><label><input type="radio" name="pf-kind" value="gravacao"'+(g?' checked':'')+'><span><i class="ldot l-gs"></i>Gravação</span></label></div>'+
       '<label class="lbl">Título<input type="text" id="pf-title" maxlength="140" value="'+esc(p.title||'')+'" placeholder="'+(g?'Ex.: Série Contábil: como ler uma DRE':'Ex.: Reforma tributária no balcão da loja')+'"></label>'+
-      '<div class="only-post"><div class="lbl"><span>Tema</span><div class="catpick">'+LANES.map(([k,l])=>'<label class="cpick"><input type="radio" name="pf-lane" value="'+k+'"'+((LANE[p.lane]?p.lane:'reforma')===k?' checked':'')+'><span>'+laneDot(k)+l+'</span></label>').join('')+'</div></div></div>'+
+      '<div class="only-post"><div class="lbl"><span>Tema</span><div class="catpick">'+LANES.map(([k,l])=>'<label class="cpick"><input type="radio" name="pf-lane" value="'+k+'"'+((LANE[p.lane]?p.lane:'fiscal')===k?' checked':'')+'><span>'+laneDot(k)+l+'</span></label>').join('')+'</div></div></div>'+
       '<div class="pgrid">'+
         '<label class="lbl only-post">Formato<select id="pf-format">'+opt(FORMATS.map(f=>[f,f]),p.format||'Reels')+'</select></label>'+
         '<label class="lbl only-grav">Com quem<select id="pf-with">'+opt(WHO.map(w=>[w[0],w[1]]),p.kind==='gravacao'||p.with?who(p):'time')+'</select></label>'+
@@ -277,7 +276,7 @@ export function initPlano(ctx){
       const data={kind:gg?'gravacao':'post',title,status:$('#pf-status').value,date:date||'',time:time?time.padStart(5,'0'):'',year:d?d.getFullYear():p.year,month:d?d.getMonth()+1:p.month,desc:$('#pf-desc').value.trim(),by:me(),at:id?(p.at||Date.now()):Date.now(),upd:Date.now()};
       data.estilo=$('#pf-estilo').value;data.roteiro=$('#pf-rot').value.trim();
       if(gg){data.with=$('#pf-with').value;data.dept=data.with==='time'?$('#pf-dept').value:'socios';data.lane='';data.format='';data.artId='';}
-      else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'reforma';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.with='';}
+      else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'fiscal';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.with='';}
       if(gg&&needsDanilo(data.with)&&d&&lastWeek(d)){$('#pf-err').textContent='Na última semana do mês o Danilo viaja. Escolha outro dia.';return;}
       try{await setDoc(id?doc(db,'pautas',id):doc(collection(db,'pautas')),data);$('#modal-root').innerHTML='';toast(id?'Atualizado.':(gg?'Gravação marcada.':'Post criado.'));}catch(er){console.error(er);$('#pf-err').textContent='Não foi possível salvar. Tente de novo.';}
     });
