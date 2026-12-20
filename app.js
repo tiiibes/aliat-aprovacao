@@ -543,7 +543,7 @@ function renderNav(){
   const nNew=isAdmin?mine.filter(r=>(r.status||'nova')==='nova').length:mine.filter(r=>(r.status||'nova')!=='feita').length;
   $('#secnav').innerHTML='<button class="tab" role="tab" data-sec="arts" aria-selected="'+(sec==='arts')+'">Artes <span class="count">'+nOpen+'</span></button><button class="tab" role="tab" data-sec="req" aria-selected="'+(sec==='req')+'">Solicitações'+(nNew?' <span class="count">'+nNew+'</span>':'')+'</button><button class="tab" role="tab" data-sec="plan" aria-selected="'+(sec==='plan')+'">Calendário</button>';
 }
-function goSec(s){if(sec===s)return;if(cur){cur.unsubs.forEach(u=>u());cur=null;}sec=s;$('#view').innerHTML='';refresh();window.scrollTo(0,0);}
+function goSec(s){if(sec===s)return;try{history.replaceState(null,'',s==='plan'?'#calendario':s==='req'?'#solicitacoes':location.pathname)}catch(e){}if(cur){cur.unsubs.forEach(u=>u());cur=null;}sec=s;$('#view').innerHTML='';refresh();window.scrollTo(0,0);}
 
 /* ---- solicitações ---- */
 function subscribeReqs(){
@@ -734,4 +734,5 @@ document.addEventListener('keydown',e=>{
 
 const plano=initPlano({db,fs:{collection,doc,onSnapshot,setDoc,deleteDoc},$,esc,toast,isAdmin:()=>isAdmin,me:()=>myName||'Alguém',arts,openArt:id=>{goSec('arts');openArt(id);},icons:{plus:I_PLUS,prev:I_PREV,next:I_NEXT}});
 function renderPlan(){plano.render($('#view'),()=>{if(sec==='plan')plano.render($('#view'));});}
-renderWho();renderNav();renderList();subscribeList();subscribeReqs();
+if(location.hash==='#calendario')sec='plan';else if(location.hash==='#solicitacoes')sec='req';
+renderWho();renderNav();refresh();subscribeList();subscribeReqs();
