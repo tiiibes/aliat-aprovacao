@@ -86,7 +86,7 @@ export function initPlano(ctx){
   const isG=p=>p.kind==='gravacao';
   const who=p=>WHOL[p.with]?p.with:(p.dept==='socios'?'socios':'time');
   const isS=p=>isG(p)&&who(p)!=='time';
-  const needsDanilo=w=>w==='danilo'||w==='socios';
+  const needsDanilo=(w,dep)=>w==='danilo'||w==='socios'||(w==='time'&&dep==='fiscal');
   const gcls=p=>'ev-'+WHOC[who(p)];
   const gdot=p=>'<i class="ldot l-'+WHOC[who(p)]+'"></i>';
   const wshort=p=>({danilo:'Danilo',francine:'Francine',socios:'Danilo e Fran',time:'Time'})[who(p)];
@@ -97,7 +97,7 @@ export function initPlano(ctx){
   const evs=s=>(byDate.get(s)||[]).filter(pass);
   const allOn=s=>byDate.get(s)||[];
   const laneDot=k=>'<i class="ldot l-'+esc(k)+'"></i>';
-  const label=p=>isG(p)?(isS(p)?'Gravação com '+WHOL[who(p)]:'Gravação com o time'+(p.dept&&p.dept!=='socios'?' · '+(DEPT[p.dept]||''):'')):esc((LANE[p.lane]||[0,'Post'])[1]);
+  const label=p=>isG(p)?(isS(p)?'Gravação com '+WHOL[who(p)]:'Gravação com o time'+(p.dept&&p.dept!=='socios'?' · '+(DEPT[p.dept]||''):'')+(p.dept==='fiscal'?' + Danilo':'')):esc((LANE[p.lane]||[0,'Post'])[1]);
   const evTitle=p=>isG(p)?(p.title||'Gravação'):(p.title||'Sem título');
   const chip=p=>'<button class="ev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'" title="'+esc(evTitle(p))+'">'+(isG(p)?gdot(p):laneDot(p.lane))+'<span>'+(p.time?'<b>'+esc(p.time)+'</b> ':'')+(isG(p)?'<em>'+wshort(p)+'</em> · ':'')+esc(evTitle(p))+'</span></button>';
 
@@ -204,7 +204,7 @@ export function initPlano(ctx){
   function downloadIcs(kind,one){
     let list,name;
     if(one){list=[one];name='Aliat';}
-    else{const y=cur.getFullYear();list=[...pautas.values()].filter(p=>isG(p)&&p.date&&p.date>=todayS&&(kind==='time'?who(p)==='time':kind==='danilo'?needsDanilo(who(p)):who(p)==='francine'||who(p)==='socios'));
+    else{const y=cur.getFullYear();list=[...pautas.values()].filter(p=>isG(p)&&p.date&&p.date>=todayS&&(kind==='time'?who(p)==='time':kind==='danilo'?needsDanilo(who(p),p.dept):who(p)==='francine'||who(p)==='socios'));
       name=kind==='time'?'Aliat · Gravações do time':'Aliat · Gravações '+(kind==='danilo'?'do Danilo':'da Francine');}
     if(!list.length){toast('Nenhuma gravação marcada daqui para frente.');return;}
     const blob=new Blob([icsFor(list,name)],{type:'text/calendar;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(one?'gravacao-'+one.date:name.replace(/[^a-z0-9]+/gi,'-').toLowerCase())+'.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
@@ -298,7 +298,7 @@ export function initPlano(ctx){
     const sync=()=>{const gg=f.querySelector('input[name="pf-kind"]:checked').value==='gravacao';f.classList.toggle('is-grav',gg);
       const sel=$('#pf-status');const want=gg?sel.dataset.grav:sel.dataset.post;sel.innerHTML=opt(gg?GSTATUS:STATUS,want);
       const wv=$('#pf-with').value;const soc=gg&&wv!=='time';f.classList.toggle('is-soc',soc);
-      const dv=$('#pf-date').value;const w=$('#pf-warn');if(dv){const d=parse(dv);const msg=gg&&[...pautas.values()].some(x=>isG(x)&&x.date===dv&&x.id!==id)?'Já existe uma gravação nesse dia. É uma gravação por dia.':gg&&needsDanilo(wv)&&lastWeek(d)?'Na última semana do mês o Danilo viaja. Escolha outro dia, ou grave só com a Francine ou com o time.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
+      const dv=$('#pf-date').value;const w=$('#pf-warn');if(dv){const d=parse(dv);const msg=gg&&[...pautas.values()].some(x=>isG(x)&&x.date===dv&&x.id!==id)?'Já existe uma gravação nesse dia. É uma gravação por dia.':gg&&needsDanilo(wv,$('#pf-dept')&&$('#pf-dept').value)&&lastWeek(d)?'Na última semana do mês o Danilo viaja. Escolha outro dia, ou grave só com a Francine ou com o time.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
     f.addEventListener('change',e=>{if(e.target.id==='pf-status'){const gg=f.classList.contains('is-grav');e.target.dataset[gg?'grav':'post']=e.target.value;}sync();});
     sync();$('#pf-title').focus();
     f.addEventListener('submit',async e=>{e.preventDefault();
@@ -312,7 +312,7 @@ export function initPlano(ctx){
       if(gg){data.with=$('#pf-with').value;data.dept=data.with==='time'?$('#pf-dept').value:'socios';data.lane='';data.format='';data.artId='';}
       else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'fiscal';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.with='';}
       if(gg&&data.date&&[...pautas.values()].some(x=>isG(x)&&x.date===data.date&&x.id!==id)){$('#pf-err').textContent='Já existe uma gravação nesse dia. É uma gravação por dia: escolha outra data.';return;}
-      if(gg&&needsDanilo(data.with)&&d&&lastWeek(d)){$('#pf-err').textContent='Na última semana do mês o Danilo viaja. Escolha outro dia.';return;}
+      if(gg&&needsDanilo(data.with,data.dept)&&d&&lastWeek(d)){$('#pf-err').textContent='Na última semana do mês o Danilo viaja. Escolha outro dia.';return;}
       try{await setDoc(id?doc(db,'pautas',id):doc(collection(db,'pautas')),data);$('#modal-root').innerHTML='';toast(id?'Atualizado.':(gg?'Gravação marcada.':'Post criado.'));}catch(er){console.error(er);$('#pf-err').textContent='Não foi possível salvar. Tente de novo.';}
     });
   }
