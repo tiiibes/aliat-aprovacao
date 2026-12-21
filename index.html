@@ -313,7 +313,8 @@ footer .linklike:hover{color:var(--muted);opacity:1}
 .rfiles .btn{max-width:100%;overflow-wrap:anywhere;text-align:left}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation:none!important}}
-@media(prefers-reduced-transparency:reduce){.bar,.toast,.thumb .badge{background:#111;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){.bar{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}.toast,.thumb .badge{background:#111;backdrop-filter:none;-webkit-backdrop-filter:none}}
+.secnav .tab:not([aria-selected="true"]){color:#1d1d1f}.secnav .tab:not([aria-selected="true"]):hover{background:rgba(0,0,0,.06)}
 .secnav .tab .count,.secnav .tab[aria-selected] .count{color:#fff;background:#111}
 .thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);pointer-events:none}
 .stage .media{box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
