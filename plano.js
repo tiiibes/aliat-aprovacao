@@ -137,15 +137,22 @@ export function initPlano(ctx){
       for(let i=0;i<7;i++){const d=addD(start,w*7+i),s=iso(d),inM=d.getMonth()===m;const l=inM?evs(s):[];if(inM)wg+=l.filter(isG).length;
         const hol=inM&&holiday(s);
         cells+='<div class="mc'+(inM?'':' out')+(s===todayS?' now':'')+(hol?' hol':'')+(i===0||i===6?' we':'')+'" data-cd="'+(inM?s:'')+'" role="button" tabindex="'+(inM?0:-1)+'"><div class="mc-h"><span class="dn">'+d.getDate()+'</span>'+(hol?'<span class="hn">'+esc(hol)+'</span>':'')+'</div>'+(inM&&extra(s).length?'<div class="mc-x">'+xline(s)+'</div>':'')+
-          (inM?'<div class="mc-e">'+l.slice(0,3).map(chip).join('')+(l.length>3?'<span class="more">mais '+(l.length-3)+'</span>':'')+'</div><div class="mc-dots">'+[...new Set(l.filter(isG).map(who))].map(w=>'<b class="'+WHOC[w]+'"></b>').join('')+(l.some(x=>!isG(x))?'<b class="p"></b>':'')+'</div>':'')+'</div>';}
+          (inM?'<div class="mc-e">'+l.slice(0,3).map(chip).join('')+(l.length>3?'<span class="more">mais '+(l.length-3)+'</span>':'')+'</div><div class="mc-dots">'+[...new Set(l.filter(isG).map(who))].map(w=>'<b class="'+WHOC[w]+'"></b>').join('')+(l.some(x=>!isG(x))?'<b class="p"></b>':'')+(extra(s).length?'<b class="x"></b>':'')+'</div>':'')+'</div>';}
       const inMonthWeek=[0,1,2,3,4,5,6].some(i=>addD(start,w*7+i).getMonth()===m);
       rows+='<div class="mw"><div class="wk'+(wg>=2?' ok':wg?' low':'')+'" title="'+wg+' '+(wg===1?'gravação':'gravações')+' nesta semana">'+(inMonthWeek?'<b>'+wg+'</b><span>grav.</span>':'')+'</div>'+cells+'</div>';
     }
     return summary(y,m,theme)+
       '<div class="month-grid"><div class="mw head"><div class="wk"></div>'+DIA.map(x=>'<div class="wdh">'+x+'</div>').join('')+'</div>'+rows+'</div>'+
+      datesList(y,m)+
       (undated.length?'<div class="undated"><h3>Sem data em '+MES[m]+'</h3><div class="ulist">'+undated.map(chip).join('')+'</div></div>':'');
   }
 
+  function datesList(y,m){
+    const n=dim(y,m);let rows='';
+    for(let d=1;d<=n;d++){const s=y+'-'+pad(m+1)+'-'+pad(d),h=holiday(s),x=extra(s);if(!h&&!x.length)continue;
+      rows+='<button class="dl-row" data-cd="'+s+'"><span class="dl-d"><b>'+d+'</b>'+DIA[new Date(y,m,d,12).getDay()]+'</span><span class="dl-l">'+(h?'<span class="xn x-hol">'+esc(h)+'</span>':'')+x.map(e=>'<span class="xn x-'+e.t+'">'+esc(e.n)+'</span>').join('')+'</span></button>';}
+    return rows?'<section class="dlist"><h3>Datas de '+MES[m]+'</h3><p class="dl-leg"><span class="xn x-hol">Feriado</span><span class="xn x-com">Comemorativa</span><span class="xn x-eq">Equipe</span><span class="xn x-cli">Sócio de cliente</span></p><div class="dl-g">'+rows+'</div></section>':'';
+  }
   /* ---------- Resumo visual do mês ---------- */
   function bar(parts,total,lbl){
     if(!total)return '<div class="vbar empty"><span>Nada ainda</span></div>';
