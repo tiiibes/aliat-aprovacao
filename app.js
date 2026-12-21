@@ -1,6 +1,6 @@
 const firebaseConfig=window.firebaseConfig,adminPinHash=window.adminPinHash;
 const sha256=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
-import {initPlano} from './plano.js';
+import {initPlano} from './plano.js?v=5';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {initializeFirestore,collection,doc,onSnapshot,setDoc,addDoc,deleteDoc,getDoc,getDocs,query,orderBy} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
