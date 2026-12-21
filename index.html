@@ -628,6 +628,17 @@ textarea.rot-in{min-height:200px;font-size:14.5px}
 .hb b{text-align:right;font-variant-numeric:tabular-nums}
 .vsum-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;font-size:13px;color:var(--muted)}
 [hidden]{display:none!important}
+
+/* datas da equipe e comemorativas */
+.mc-x{display:flex;flex-direction:column;gap:2px;padding:2px 6px 0;min-width:0}
+.xn{font:600 10.5px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:5px;padding:1px 5px}
+.xn.x-eq{color:#7A5A12;background:#F6ECD3}
+.xn.x-com{color:#5B3FA0;background:#EEE8FA}
+.wx .xn,.dx .xn{white-space:normal}
+.dx{flex-direction:row;flex-wrap:wrap;gap:6px;padding:0 0 14px}.dx .xn{font-size:12.5px;padding:3px 9px}
+.mk b.x{background:#C9A227}
+.vsum-h .camp{margin-top:2px}
+@media(max-width:700px){.mc-x{display:none}.wx,.dx{display:flex}}
 </style>
 </head>
 <body>
