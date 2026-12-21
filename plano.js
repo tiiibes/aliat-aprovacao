@@ -45,17 +45,35 @@ export function initPlano(ctx){
   onSnapshot(collection(db,'plano'),s=>{quarters.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(!(x.year>LIB_Y||(x.year==LIB_Y&&x.q>LIB_Q)))quarters.set(d.id,x);});ready.q=true;onChange();},e=>console.error(e));
   onSnapshot(collection(db,'pautas'),s=>{pautas.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(liberada(x))pautas.set(d.id,x);});ready.p=true;onChange();},e=>console.error(e));
 
-  /* feriados nacionais (e Carnaval) */
-  const hcache={};
+  /* feriados (nacionais, SP, Mogi das Cruzes, Carnaval no RJ) e datas da equipe */
+  const hcache={},xcache={};
+  function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+    const mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da,12);}
+  const nthSun=(y,mo,n)=>{const d=new Date(y,mo-1,1,12);const off=(7-d.getDay())%7;return iso(addD(d,off+7*(n-1)));};
   function holidays(y){
     if(hcache[y])return hcache[y];
-    const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
-    const mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;const E=new Date(y,mo-1,da,12);
-    const H={};const fx=(mm,dd,n)=>{H[y+'-'+pad(mm)+'-'+pad(dd)]=n;};const rel=(n,name)=>{H[iso(addD(E,n))]=name;};
-    fx(1,1,'Confraternização Universal');rel(-48,'Carnaval');rel(-47,'Carnaval');rel(-2,'Sexta-feira Santa');fx(4,21,'Tiradentes');fx(5,1,'Dia do Trabalho');rel(60,'Corpus Christi');fx(9,7,'Independência');fx(10,12,'Nossa Senhora Aparecida');fx(11,2,'Finados');fx(11,15,'Proclamação da República');fx(11,20,'Consciência Negra');fx(12,25,'Natal');
+    const E=easter(y),H={};const fx=(mm,dd,n)=>{H[y+'-'+pad(mm)+'-'+pad(dd)]=n;};const rel=(n,name)=>{H[iso(addD(E,n))]=name;};
+    fx(1,1,'Confraternização Universal');rel(-2,'Paixão de Cristo');fx(4,21,'Tiradentes');fx(5,1,'Dia do Trabalho');rel(60,'Corpus Christi');fx(9,7,'Independência do Brasil');fx(10,12,'Nossa Senhora Aparecida');fx(11,2,'Finados');fx(11,15,'Proclamação da República');fx(11,20,'Consciência Negra');fx(12,25,'Natal');
+    fx(7,9,'Revolução Constitucionalista (SP)');fx(7,26,'Padroeira (municipal)');fx(9,1,'Aniversário da cidade (municipal)');
+    rel(-48,'Ponto facultativo de Carnaval');rel(-47,'Carnaval (RJ, estadual / facultativo)');rel(-46,'Quarta-feira de Cinzas (facultativo)');fx(12,31,'Réveillon');
     return hcache[y]=H;
   }
   const holiday=s=>holidays(+s.slice(0,4))[s]||'';
+  // Datas da equipe e comemorativas. Tipo: 'eq' = equipe, 'com' = comemorativa
+  const NIVER=[['01-02','Maick'],['01-29','Mayara'],['01-29','Pietra'],['02-10','Gabrieli'],['03-03','Laisa'],['03-16','Maria Eduarda'],['03-19','Helena'],['04-06','Graziele'],['04-24','Danilo'],['04-24','Caíque'],['06-01','Ingrid'],['06-15','Keila'],['06-16','Francine'],['07-30','Vitória'],['09-14','Emilyn'],['10-04','Lauany'],['12-11','Letícia']];
+  const EQUIPE={'2027-01-11':['Efetivação da Helena'],'2027-02-14':['Efetivação da Gabrieli','Efetivação da Pietra'],'2027-02-23':['1 ano de Aliat: Keila'],'2027-02-10':['2 anos de Aliat: Letícia'],'2027-03-23':['1 ano de Aliat: Laisa'],'2027-03-01':['3 anos de Aliat: Ingrid'],'2027-05-05':['2 anos de Aliat: Maick'],'2027-06-02':['2 anos de Aliat: Emilyn'],'2027-07-24':['1 ano de Aliat: Maria Eduarda'],'2027-07-15':['3 anos de Aliat: Grazielle'],'2027-08-28':['2 anos de Aliat: Mayara'],'2027-09-30':['2 anos de Aliat: Lauany'],'2027-10-13':['1 ano de Aliat: Helena'],'2027-11-16':['1 ano de Aliat: Pietra','1 ano de Aliat: Gabrieli'],'2027-12-09':['3 anos de Aliat: Vitória']};
+  function extras(y){
+    if(xcache[y])return xcache[y];
+    const X={};const add=(s,n,t)=>{(X[s]=X[s]||[]).push({n,t});};
+    NIVER.forEach(([md,n])=>add(y+'-'+md,'Aniversário: '+n,'eq'));
+    Object.entries(EQUIPE).forEach(([s,l])=>{if(+s.slice(0,4)===y)l.forEach(n=>add(s,n,'eq'));});
+    const fx=(mm,dd,n)=>add(y+'-'+pad(mm)+'-'+pad(dd),n,'com');
+    fx(1,12,'Dia do Empresário Contábil');fx(3,8,'Dia Internacional da Mulher');add(iso(easter(y)),'Páscoa','com');fx(4,25,'Dia do Contabilista');add(nthSun(y,5,2),'Dia das Mães','com');fx(5,20,'Dia do Profissional de RH e DP');fx(6,12,'Dia dos Namorados');add(nthSun(y,8,2),'Dia dos Pais','com');fx(9,22,'Dia do Contador');fx(10,31,'Halloween');
+    return xcache[y]=X;
+  }
+  const extra=s=>extras(+s.slice(0,4))[s]||[];
+  const xline=s=>extra(s).map(x=>'<span class="xn x-'+x.t+'">'+esc(x.n)+'</span>').join('');
+  const CAMP=['Janeiro Branco','Fevereiro Laranja · Carnaval','Março Lilás · Aliat 3 anos','Abril Azul (inclusão)','Maio Amarelo','Junho Vermelho · Festa junina','Julho Amarelo','Agosto Lilás','Setembro Amarelo','Outubro Rosa · Halloween','Novembro Azul','Dezembro Vermelho'];
   const dim=(y,m)=>new Date(y,m+1,0).getDate();
   const lastWeek=d=>d.getDate()>dim(d.getFullYear(),d.getMonth())-7;
 
@@ -99,7 +117,7 @@ export function initPlano(ctx){
     let g=0,p=0;for(let d=1;d<=n;d++){const l=evs(y+'-'+pad(m+1)+'-'+pad(d));g+=l.filter(isG).length;p+=l.filter(x=>!isG(x)).length;}
     let cells='';for(let i=0;i<42;i++){const d=addD(start,i);const s=iso(d);const inM=d.getMonth()===m;if(!inM){cells+='<span class="md out"></span>';continue;}
       const l=evs(s);const ws=[...new Set(l.filter(isG).map(who))],hasP=l.some(x=>!isG(x));
-      cells+='<button class="md'+(s===todayS?' now':'')+(mode==='dia'&&s===iso(cur)?' sel':'')+(holiday(s)?' hol':'')+'" data-cd="'+s+'" aria-label="'+d.getDate()+' de '+MES[m]+(ws.length?', gravação':'')+(hasP?', post':'')+'">'+d.getDate()+'<i class="mk">'+ws.map(w=>'<b class="'+WHOC[w]+'"></b>').join('')+(hasP?'<b class="p"></b>':'')+'</i></button>';}
+      cells+='<button class="md'+(s===todayS?' now':'')+(mode==='dia'&&s===iso(cur)?' sel':'')+(holiday(s)?' hol':'')+'" data-cd="'+s+'" aria-label="'+d.getDate()+' de '+MES[m]+(ws.length?', gravação':'')+(hasP?', post':'')+'">'+d.getDate()+'<i class="mk">'+ws.map(w=>'<b class="'+WHOC[w]+'"></b>').join('')+(hasP?'<b class="p"></b>':'')+(extra(s).length?'<b class="x"></b>':'')+'</i></button>';}
     return '<section class="mini'+(big?' big':'')+'"><button class="mini-h" data-cm="'+y+'-'+pad(m+1)+'"><strong>'+cap(MES[m])+'</strong><span>'+(g?'<em class="gtag">'+g+' '+(g>1?'gravações':'gravação')+'</em>':'')+(p?'<em>'+p+' '+(p>1?'posts':'post')+'</em>':'')+'</span></button><div class="mini-g">'+DIA.map(x=>'<span class="wd">'+x.charAt(0).toUpperCase()+'</span>').join('')+cells+'</div></section>';
   }
   const renderYear=()=>'<div class="year">'+Array.from({length:12},(_,m)=>mini(cur.getFullYear(),m)).join('')+'</div>';
@@ -116,7 +134,7 @@ export function initPlano(ctx){
       let wg=0,cells='';
       for(let i=0;i<7;i++){const d=addD(start,w*7+i),s=iso(d),inM=d.getMonth()===m;const l=inM?evs(s):[];if(inM)wg+=l.filter(isG).length;
         const hol=inM&&holiday(s);
-        cells+='<div class="mc'+(inM?'':' out')+(s===todayS?' now':'')+(hol?' hol':'')+(i===0||i===6?' we':'')+'" data-cd="'+(inM?s:'')+'" role="button" tabindex="'+(inM?0:-1)+'"><div class="mc-h"><span class="dn">'+d.getDate()+'</span>'+(hol?'<span class="hn">'+esc(hol)+'</span>':'')+'</div>'+
+        cells+='<div class="mc'+(inM?'':' out')+(s===todayS?' now':'')+(hol?' hol':'')+(i===0||i===6?' we':'')+'" data-cd="'+(inM?s:'')+'" role="button" tabindex="'+(inM?0:-1)+'"><div class="mc-h"><span class="dn">'+d.getDate()+'</span>'+(hol?'<span class="hn">'+esc(hol)+'</span>':'')+'</div>'+(inM&&extra(s).length?'<div class="mc-x">'+xline(s)+'</div>':'')+
           (inM?'<div class="mc-e">'+l.slice(0,3).map(chip).join('')+(l.length>3?'<span class="more">mais '+(l.length-3)+'</span>':'')+'</div><div class="mc-dots">'+[...new Set(l.filter(isG).map(who))].map(w=>'<b class="'+WHOC[w]+'"></b>').join('')+(l.some(x=>!isG(x))?'<b class="p"></b>':'')+'</div>':'')+'</div>';}
       const inMonthWeek=[0,1,2,3,4,5,6].some(i=>addD(start,w*7+i).getMonth()===m);
       rows+='<div class="mw"><div class="wk'+(wg>=2?' ok':wg?' low':'')+'" title="'+wg+' '+(wg===1?'gravação':'gravações')+' nesta semana">'+(inMonthWeek?'<b>'+wg+'</b><span>grav.</span>':'')+'</div>'+cells+'</div>';
@@ -143,7 +161,7 @@ export function initPlano(ctx){
     const n=dim(y,m);let weeks=[];const first=new Date(y,m,1,12),start=addD(first,-first.getDay());
     for(let w=0;w*7<first.getDay()+n;w++){let c=0;for(let i=0;i<7;i++){const d=addD(start,w*7+i);if(d.getMonth()===m)c+=evs(iso(d)).filter(isG).length;}weeks.push(c);}
     const wmax=Math.max(2,...weeks);
-    return '<section class="vsum"><div class="vsum-h"><div><h2>Resumo de '+MES[m]+'</h2>'+(theme?'<p>Tema do mês: <b>'+esc(theme)+'</b></p>':'')+'</div>'+
+    return '<section class="vsum"><div class="vsum-h"><div><h2>Resumo de '+MES[m]+'</h2>'+(theme?'<p>Tema do mês: <b>'+esc(theme)+'</b></p>':'')+'<p class="camp">Campanha do mês: <b>'+esc(CAMP[m])+'</b></p>'+'</div>'+
       '<div class="vsum-k"><span><b>'+G.length+'</b> gravações</span><span><b>'+P.length+'</b> posts</span><span><b>'+estL.length+'</b> formatos diferentes</span></div></div>'+
       '<div class="vgrid">'+
        '<div class="vcard"><h3>Gravações por pessoa</h3><div class="whos">'+byW.map(w=>'<button class="whotile" data-cf="'+w.k+'"><i class="ldot l-'+w.c+'"></i><b>'+w.n+'</b><span>'+w.l+'</span></button>').join('')+'</div></div>'+
@@ -184,7 +202,7 @@ export function initPlano(ctx){
   function renderWeek(){
     const s=addD(cur,-cur.getDay());let cols='';
     for(let i=0;i<7;i++){const d=addD(s,i),ds=iso(d),l=evs(ds),hol=holiday(ds);
-      cols+='<section class="wcol'+(ds===todayS?' now':'')+'"><button class="wcol-h" data-cd="'+ds+'"><span>'+DIA[i]+'</span><strong>'+d.getDate()+'</strong></button>'+(hol?'<p class="hn">'+esc(hol)+'</p>':'')+
+      cols+='<section class="wcol'+(ds===todayS?' now':'')+'"><button class="wcol-h" data-cd="'+ds+'"><span>'+DIA[i]+'</span><strong>'+d.getDate()+'</strong></button>'+(hol?'<p class="hn">'+esc(hol)+'</p>':'')+(extra(ds).length?'<div class="mc-x wx">'+xline(ds)+'</div>':'')+
         '<div class="wlist">'+(l.length?l.map(p=>'<button class="wev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'" data-pp="'+esc(p.id)+'"><span class="pmeta">'+(isG(p)?gdot(p):laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+'</span><strong>'+esc(evTitle(p))+'</strong>'+(!isG(p)&&p.format?'<span class="sub">'+esc(p.format)+'</span>':'')+'</button>').join(''):'<p class="pempty">Livre</p>')+'</div></section>';}
     return '<div class="week">'+cols+'</div>';
   }
@@ -196,7 +214,7 @@ export function initPlano(ctx){
       return '<article class="dev '+(isG(p)?gcls(p):'ev-p l-bg-'+esc(p.lane||''))+'"><div class="dev-h"><span class="pmeta">'+(isG(p)?gdot(p):laneDot(p.lane))+label(p)+(p.time?' · '+esc(p.time):'')+(!isG(p)&&p.format?' · '+esc(p.format):'')+(p.estilo?' · '+esc(ESTL[p.estilo]||''):'')+'</span><span class="pst s-'+esc(p.status||'')+'">'+esc(ST[p.status]||'')+'</span></div><h3>'+esc(evTitle(p))+'</h3>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+
         (p.roteiro?'<details class="rot" open><summary>'+(isG(p)?'Cronograma e roteiro':'Roteiro')+'</summary><pre>'+esc(p.roteiro)+'</pre></details>':'')+
         '<div class="row">'+(art?'<button class="btn small" data-part="'+esc(art.id)+'">Ver a arte</button>':'')+(isG(p)?'<button class="btn small" data-ics1="'+esc(p.id)+'">'+icons.cal+' Pôr na minha agenda</button>':'')+(adm?'<button class="btn small" data-pp="'+esc(p.id)+'">Editar</button>':'')+'</div></article>';};
-    return '<div class="day"><div class="day-main"><p class="day-k">'+cap(DIAL[cur.getDay()])+(hol?' · <b>'+esc(hol)+'</b>':'')+'</p>'+
+    return '<div class="day"><div class="day-main"><p class="day-k">'+cap(DIAL[cur.getDay()])+(hol?' · <b>'+esc(hol)+'</b>':'')+'</p>'+(extra(ds).length?'<div class="mc-x dx">'+xline(ds)+'</div>':'')+
       (l.length?l.map(card).join(''):'<div class="empty day-empty"><strong>Dia livre</strong>Nada marcado para este dia'+(filt!=='all'?' com esse filtro':'')+'.</div>')+
       (adm?'<div class="row day-add"><button class="btn small" data-pnew="post" data-pd="'+ds+'">'+icons.plus+' Post neste dia</button><button class="btn small btn-g" data-pnew="grav" data-pd="'+ds+'">'+icons.plus+' Gravação neste dia</button></div>':'')+
       '</div><aside class="day-side">'+mini(cur.getFullYear(),cur.getMonth(),true)+'</aside></div>';
