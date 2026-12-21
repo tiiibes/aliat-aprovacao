@@ -287,7 +287,7 @@ export function initPlano(ctx){
     const sync=()=>{const gg=f.querySelector('input[name="pf-kind"]:checked').value==='gravacao';f.classList.toggle('is-grav',gg);
       const sel=$('#pf-status');const want=gg?sel.dataset.grav:sel.dataset.post;sel.innerHTML=opt(gg?GSTATUS:STATUS,want);
       const wv=$('#pf-with').value;const soc=gg&&wv!=='time';f.classList.toggle('is-soc',soc);
-      const dv=$('#pf-date').value;const w=$('#pf-warn');if(dv){const d=parse(dv);const msg=gg&&needsDanilo(wv)&&lastWeek(d)?'Na última semana do mês o Danilo viaja. Escolha outro dia, ou grave só com a Francine ou com o time.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
+      const dv=$('#pf-date').value;const w=$('#pf-warn');if(dv){const d=parse(dv);const msg=gg&&[...pautas.values()].some(x=>isG(x)&&x.date===dv&&x.id!==id)?'Já existe uma gravação nesse dia. É uma gravação por dia.':gg&&needsDanilo(wv)&&lastWeek(d)?'Na última semana do mês o Danilo viaja. Escolha outro dia, ou grave só com a Francine ou com o time.':holiday(dv)?'Essa data é feriado: '+holiday(dv)+'.':(d.getDay()===0||d.getDay()===6)?'Essa data cai no fim de semana.':'';w.hidden=!msg;w.textContent=msg;}else w.hidden=true;};
     f.addEventListener('change',e=>{if(e.target.id==='pf-status'){const gg=f.classList.contains('is-grav');e.target.dataset[gg?'grav':'post']=e.target.value;}sync();});
     sync();$('#pf-title').focus();
     f.addEventListener('submit',async e=>{e.preventDefault();
@@ -300,6 +300,7 @@ export function initPlano(ctx){
       data.estilo=$('#pf-estilo').value;data.roteiro=$('#pf-rot').value.trim();
       if(gg){data.with=$('#pf-with').value;data.dept=data.with==='time'?$('#pf-dept').value:'socios';data.lane='';data.format='';data.artId='';}
       else{data.lane=(f.querySelector('input[name="pf-lane"]:checked')||{}).value||'fiscal';data.format=$('#pf-format').value;data.artId=$('#pf-art').value||'';data.dept='';data.with='';}
+      if(gg&&data.date&&[...pautas.values()].some(x=>isG(x)&&x.date===data.date&&x.id!==id)){$('#pf-err').textContent='Já existe uma gravação nesse dia. É uma gravação por dia: escolha outra data.';return;}
       if(gg&&needsDanilo(data.with)&&d&&lastWeek(d)){$('#pf-err').textContent='Na última semana do mês o Danilo viaja. Escolha outro dia.';return;}
       try{await setDoc(id?doc(db,'pautas',id):doc(collection(db,'pautas')),data);$('#modal-root').innerHTML='';toast(id?'Atualizado.':(gg?'Gravação marcada.':'Post criado.'));}catch(er){console.error(er);$('#pf-err').textContent='Não foi possível salvar. Tente de novo.';}
     });
