@@ -69,6 +69,8 @@ export function initPlano(ctx){
     NIVER.forEach(([md,n])=>add(y+'-'+md,'Aniversário: '+n,'eq'));
     Object.entries(CLI).forEach(([md,l])=>l.forEach(x=>add(y+'-'+md,'Aniv. sócio: '+x.nome+(x.empresa?' · '+x.empresa:''),'cli')));
     Object.entries(EQUIPE).forEach(([s,l])=>{if(+s.slice(0,4)===y)l.forEach(n=>add(s,n,'eq'));});
+    // Reunião de desenvolvimento (uso de IA): segunda sim, segunda não, às 14h. Primeira: 04/01/2027.
+    {let d=new Date(2027,0,4,12);while(d.getFullYear()<=y){if(d.getFullYear()===y){const s=iso(d);add(s,'14:00 Reunião de desenvolvimento (IA)'+(holidays(y)[s]?' · feriado, confirmar':''),'reu');}d=addD(d,14);}}
     const fx=(mm,dd,n)=>add(y+'-'+pad(mm)+'-'+pad(dd),n,'com');
     fx(1,12,'Dia do Empresário Contábil');fx(3,8,'Dia Internacional da Mulher');add(iso(easter(y)),'Páscoa','com');fx(4,25,'Dia do Contabilista');add(nthSun(y,5,2),'Dia das Mães','com');fx(5,20,'Dia do Profissional de RH e DP');fx(6,9,'Dia Nacional da Imunização');fx(6,12,'Dia dos Namorados');add(nthSun(y,8,2),'Dia dos Pais','com');fx(9,22,'Dia do Contador');fx(10,31,'Halloween');
     return xcache[y]=X;
@@ -153,7 +155,7 @@ export function initPlano(ctx){
     const n=dim(y,m);let rows='';
     for(let d=1;d<=n;d++){const s=y+'-'+pad(m+1)+'-'+pad(d),h=holiday(s),x=extra(s);if(!h&&!x.length)continue;
       rows+='<button class="dl-row" data-cd="'+s+'"><span class="dl-d"><b>'+d+'</b>'+DIA[new Date(y,m,d,12).getDay()]+'</span><span class="dl-l">'+(h?'<span class="xn x-hol">'+esc(h)+'</span>':'')+x.map(e=>'<span class="xn x-'+e.t+'">'+esc(e.n)+'</span>').join('')+'</span></button>';}
-    return (rows||VAC[m])?'<section class="dlist"><h3>Datas de '+MES[m]+'</h3>'+(VAC[m]?'<p class="dl-vac"><span class="xn x-vac">Vacinação</span> '+esc(VAC[m])+'</p>':'')+'<p class="dl-leg"><span class="xn x-hol">Feriado</span><span class="xn x-com">Comemorativa</span><span class="xn x-eq">Equipe</span><span class="xn x-cli">Sócio de cliente</span></p><div class="dl-g">'+rows+'</div></section>':'';
+    return (rows||VAC[m])?'<section class="dlist"><h3>Datas de '+MES[m]+'</h3>'+(VAC[m]?'<p class="dl-vac"><span class="xn x-vac">Vacinação</span> '+esc(VAC[m])+'</p>':'')+'<p class="dl-leg"><span class="xn x-hol">Feriado</span><span class="xn x-com">Comemorativa</span><span class="xn x-eq">Equipe</span><span class="xn x-cli">Sócio de cliente</span><span class="xn x-reu">Reunião</span></p><div class="dl-g">'+rows+'</div></section>':'';
   }
   /* ---------- Resumo visual do mês ---------- */
   function bar(parts,total,lbl){
