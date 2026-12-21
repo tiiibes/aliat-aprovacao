@@ -43,6 +43,7 @@ export function initPlano(ctx){
   let year=cur.getFullYear(),qsel=Math.floor(cur.getMonth()/3)+1,lane='all';
 
   onSnapshot(collection(db,'plano'),s=>{quarters.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(!(x.year>LIB_Y||(x.year==LIB_Y&&x.q>LIB_Q)))quarters.set(d.id,x);});ready.q=true;onChange();},e=>console.error(e));
+  const CLI={};onSnapshot(collection(db,'aniversarios'),s=>{for(const k in CLI)delete CLI[k];s.docs.forEach(d=>{const x=d.data();if(x.md)(CLI[x.md]=CLI[x.md]||[]).push(x);});for(const k in xcache)delete xcache[k];onChange();},e=>console.error(e));
   onSnapshot(collection(db,'pautas'),s=>{pautas.clear();s.docs.forEach(d=>{const x={id:d.id,...d.data()};if(liberada(x))pautas.set(d.id,x);});ready.p=true;onChange();},e=>console.error(e));
 
   /* feriados (nacionais, SP, Mogi das Cruzes, Carnaval no RJ) e datas da equipe */
@@ -66,6 +67,7 @@ export function initPlano(ctx){
     if(xcache[y])return xcache[y];
     const X={};const add=(s,n,t)=>{(X[s]=X[s]||[]).push({n,t});};
     NIVER.forEach(([md,n])=>add(y+'-'+md,'Aniversário: '+n,'eq'));
+    Object.entries(CLI).forEach(([md,l])=>l.forEach(x=>add(y+'-'+md,'Aniv. sócio: '+x.nome+(x.empresa?' · '+x.empresa:''),'cli')));
     Object.entries(EQUIPE).forEach(([s,l])=>{if(+s.slice(0,4)===y)l.forEach(n=>add(s,n,'eq'));});
     const fx=(mm,dd,n)=>add(y+'-'+pad(mm)+'-'+pad(dd),n,'com');
     fx(1,12,'Dia do Empresário Contábil');fx(3,8,'Dia Internacional da Mulher');add(iso(easter(y)),'Páscoa','com');fx(4,25,'Dia do Contabilista');add(nthSun(y,5,2),'Dia das Mães','com');fx(5,20,'Dia do Profissional de RH e DP');fx(6,12,'Dia dos Namorados');add(nthSun(y,8,2),'Dia dos Pais','com');fx(9,22,'Dia do Contador');fx(10,31,'Halloween');
